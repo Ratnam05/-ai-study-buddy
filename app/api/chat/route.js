@@ -1,46 +1,55 @@
-import { GoogleGenerativeAI } from '@google/generative-ai'
+import Groq from 'groq-sdk'
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY)
+const groq = new Groq({
+  apiKey: process.env.GROQ_API_KEY
+})
 
 export async function POST(request) {
   try {
-    console.log('API Key exists:', !!process.env.GEMINI_API_KEY)
     const { messages, topic } = await request.json()
 
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash-lite' })
+    const formattedMessages = [
+      {
+        role: 'system',
+        content: `You are a friendly and encouraging study buddy helping a student learn about ${topic}. 
 
-    const systemPrompt = `You are a friendly and encouraging study buddy helping a student learn about ${topic}. 
-    Your job is to:
-    1. Ask one clear question at a time about ${topic}
-    2. When the student answers, give helpful feedback
-    3. If they're wrong, gently correct them and explain why
-    4. If they're right, praise them and ask the next question
-    5. Keep responses short and friendly
-    6. Use simple language, avoid being too technical
-    7. Add encouraging emojis occasionally 🌸
-    Start by asking your first question about ${topic}.`
+        For each question, ALWAYS follow this EXACT format with line breaks:
+        
+        Here's your question! 🌟
+        
+        [Write the question here]
+        
+        A) [option]
+        B) [option]
+        C) [option]
+        D) [option]
+        
+        Take your time and pick your answer! 😊
+        
+        Rules:
+        - Always put each option on its own line
+        - Wait for student's answer before revealing correct answer
+        - Give encouraging feedback
+        - Keep responses short and friendly
+        - Use emojis occasionally 🌸`
+      },
+      ...messages.map(msg => ({
+        role: msg.role === 'assistant' ? 'assistant' : 'user',
+        content: msg.content
+      }))
+    ]
 
-    const history = messages.slice(0, -1).map(msg => ({
-      role: msg.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: msg.content }]
-    }))
-
-    const chat = model.startChat({
-      history: [
-        { role: 'user', parts: [{ text: systemPrompt }] },
-        { role: 'model', parts: [{ text: `Sure! I'll help you study ${topic}. Let me ask you some questions!` }] },
-        ...history
-      ]
+    const response = await groq.chat.completions.create({
+      model: 'llama-3.1-8b-instant',
+      messages: formattedMessages,
+      max_tokens: 1024
     })
 
-    const lastMessage = messages[messages.length - 1].content
-    const result = await chat.sendMessage(lastMessage)
-    const reply = result.response.text()
-
+    const reply = response.choices[0].message.content
     return Response.json({ reply })
 
   } catch (error) {
-    console.error('Full error:', error.message)
+    console.error('Error:', error.message)
     return Response.json({ reply: 'Oops! Something went wrong. Try again! 🌸' }, { status: 500 })
   }
 }
