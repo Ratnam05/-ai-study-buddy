@@ -21,10 +21,13 @@ export default function Home() {
           study buddy 📚
         </span>
         <div className="flex gap-3">
-          <Link href="/chat" className="px-4 py-2 rounded-full text-sm font-medium transition" style={{backgroundColor: '#9b8ec4', color: 'white'}}>
-            Start Studying
-          </Link>
-        </div>
+  <Link href="/history" className="px-4 py-2 rounded-full text-sm font-medium transition" style={{border: '1px solid #9b8ec4', color: '#9b8ec4'}}>
+    History
+  </Link>
+  <Link href="/chat" className="px-4 py-2 rounded-full text-sm font-medium transition" style={{backgroundColor: '#9b8ec4', color: 'white'}}>
+    Start Studying
+  </Link>
+</div>
       </nav>
 
       {/* Hero */}
